@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 import { useAuth } from '../context/AuthContext';
 
-export default function LoginScreen({ onSuccess }: { onSuccess: () => void }) {
+export default function LoginScreen({ onSuccess, onGoRegister }: { onSuccess: () => void; onGoRegister?: () => void }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -52,6 +52,11 @@ export default function LoginScreen({ onSuccess }: { onSuccess: () => void }) {
       <TouchableOpacity style={styles.button} onPress={handleSubmit} disabled={loading}>
         {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>Sign in</Text>}
       </TouchableOpacity>
+      {onGoRegister && (
+        <TouchableOpacity style={styles.linkBtn} onPress={onGoRegister}>
+          <Text style={styles.linkText}>Don't have an account? Register</Text>
+        </TouchableOpacity>
+      )}
     </View>
   );
 }
@@ -76,4 +81,6 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   buttonText: { color: '#fff', fontSize: 16, fontWeight: '600' },
+  linkBtn: { marginTop: 16, alignItems: 'center' },
+  linkText: { color: '#0d6efd', fontSize: 14 },
 });

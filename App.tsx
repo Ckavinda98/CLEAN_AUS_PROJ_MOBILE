@@ -1,20 +1,88 @@
 import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View } from 'react-native';
+import { NavigationContainer } from '@react-navigation/native';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { AuthProvider, useAuth } from './src/context/AuthContext';
+import LoginScreen from './src/screens/LoginScreen';
+import RegisterScreen from './src/screens/RegisterScreen';
+import DashboardScreen from './src/screens/DashboardScreen';
+import BranchesScreen from './src/screens/BranchesScreen';
+import PackagesScreen from './src/screens/PackagesScreen';
+import PricingScreen from './src/screens/PricingScreen';
+import RequestsScreen from './src/screens/RequestsScreen';
+import NewRequestScreen from './src/screens/NewRequestScreen';
+import AdminRequestsScreen from './src/screens/AdminRequestsScreen';
+import AdminRequestDetailScreen from './src/screens/AdminRequestDetailScreen';
 
-export default function App() {
+const Stack = createNativeStackNavigator();
+const Tab = createBottomTabNavigator();
+
+function ClientTabs() {
   return (
-    <View style={styles.container}>
-      <Text>Open up App.tsx to start working on your app!</Text>
-      <StatusBar style="auto" />
-    </View>
+    <Tab.Navigator screenOptions={{ headerShown: false }}>
+      <Tab.Screen name="Dashboard" component={DashboardScreen} />
+      <Tab.Screen name="Branches" component={BranchesScreen} />
+      <Tab.Screen name="Packages" component={PackagesScreen} />
+      <Tab.Screen name="Requests" component={RequestsScreen} />
+    </Tab.Navigator>
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#fff',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-});
+function MainStack() {
+  const { token, user, loading } = useAuth();
+
+  if (loading) {
+    return null;
+  }
+
+  if (!token) {
+    return (
+      <Stack.Navigator screenOptions={{ headerShown: false }}>
+        <Stack.Screen name="Login">
+          {({ navigation }) => (
+            <LoginScreen
+              onSuccess={() => navigation.replace('Main')}
+              onGoRegister={() => navigation.navigate('Register')}
+            />
+          )}
+        </Stack.Screen>
+        <Stack.Screen name="Register">
+          {({ navigation }) => (
+            <RegisterScreen
+              onSuccess={() => navigation.replace('Main')}
+              onGoLogin={() => navigation.navigate('Login')}
+            />
+          )}
+        </Stack.Screen>
+      </Stack.Navigator>
+    );
+  }
+
+  if (user?.role === 'Admin') {
+    return (
+      <Stack.Navigator>
+        <Stack.Screen name="AdminRequests" component={AdminRequestsScreen} options={{ title: 'Requests (Admin)' }} />
+        <Stack.Screen name="AdminRequestDetail" component={AdminRequestDetailScreen} options={{ title: 'Request detail' }} />
+      </Stack.Navigator>
+    );
+  }
+
+  return (
+    <Stack.Navigator screenOptions={{ headerShown: false }}>
+      <Stack.Screen name="Main" component={ClientTabs} />
+      <Stack.Screen name="Pricing" component={PricingScreen} options={{ headerShown: true, title: 'Pricing' }} />
+      <Stack.Screen name="NewRequest" component={NewRequestScreen} options={{ headerShown: true, title: 'New request' }} />
+    </Stack.Navigator>
+  );
+}
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <NavigationContainer>
+        <MainStack />
+        <StatusBar style="auto" />
+      </NavigationContainer>
+    </AuthProvider>
+  );
+}
