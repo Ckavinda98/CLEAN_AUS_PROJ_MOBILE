@@ -13,6 +13,7 @@ import RequestsScreen from './src/screens/RequestsScreen';
 import NewRequestScreen from './src/screens/NewRequestScreen';
 import AdminRequestsScreen from './src/screens/AdminRequestsScreen';
 import AdminRequestDetailScreen from './src/screens/AdminRequestDetailScreen';
+import PackageSelectionScreen from './src/screens/PackageSelectionScreen';
 
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -29,7 +30,7 @@ function ClientTabs() {
 }
 
 function MainStack() {
-  const { token, user, loading } = useAuth();
+  const { token, user, loading, pendingPackageSelection } = useAuth();
 
   if (loading) {
     return null;
@@ -49,7 +50,11 @@ function MainStack() {
         <Stack.Screen name="Register">
           {({ navigation }) => (
             <RegisterScreen
-              onSuccess={() => navigation.replace('Main')}
+              onSuccess={() => {
+                // Do not navigate here. Auth state (token + pendingPackageSelection) updates
+                // and MainStack re-renders, showing the authenticated stack with
+                // initialRouteName='PackageSelection' so user lands on package selection.
+              }}
               onGoLogin={() => navigation.navigate('Login')}
             />
           )}
@@ -68,7 +73,11 @@ function MainStack() {
   }
 
   return (
-    <Stack.Navigator screenOptions={{ headerShown: false }}>
+    <Stack.Navigator
+      screenOptions={{ headerShown: false }}
+      initialRouteName={pendingPackageSelection ? 'PackageSelection' : 'Main'}
+    >
+      <Stack.Screen name="PackageSelection" component={PackageSelectionScreen} options={{ title: 'Select package' }} />
       <Stack.Screen name="Main" component={ClientTabs} />
       <Stack.Screen name="Pricing" component={PricingScreen} options={{ headerShown: true, title: 'Pricing' }} />
       <Stack.Screen name="NewRequest" component={NewRequestScreen} options={{ headerShown: true, title: 'New request' }} />

@@ -30,6 +30,11 @@ interface AuthContextType {
   token: string | null;
   user: UserMe | null;
   loading: boolean;
+  /** True after registration until user completes package selection. */
+  pendingPackageSelection: boolean;
+  clearPendingPackageSelection: () => void;
+  /** Skip backend and continue to Package Selection (demo mode; token not persisted). */
+  setDemoAuthForPackageSelection: () => void;
   login: (email: string, password: string) => Promise<void>;
   register: (data: Parameters<typeof authApi.register>[0]) => Promise<void>;
   logout: () => void;
@@ -42,6 +47,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [token, setToken] = useState<string | null>(null);
   const [user, setUser] = useState<UserMe | null>(null);
   const [loading, setLoading] = useState(true);
+  const [pendingPackageSelection, setPendingPackageSelection] = useState(false);
+
+  const clearPendingPackageSelection = useCallback(() => setPendingPackageSelection(false), []);
+
+  const setDemoAuthForPackageSelection = useCallback(() => {
+    setToken('demo');
+    setUser({ id: 'demo', email: '', role: 'Client' });
+    setPendingPackageSelection(true);
+    // Intentionally do not persist token so reload returns to login
+  }, []);
 
   const refreshUser = useCallback(async () => {
     const t = await getStoredToken();
@@ -102,6 +117,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const u = await authApi.me(res.token);
     setToken(res.token);
     setUser(u);
+    setPendingPackageSelection(true);
   }, []);
 
   const logout = useCallback(() => {
@@ -112,7 +128,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ token, user, loading, login, register, logout, refreshUser }}
+      value={{ token, user, loading, pendingPackageSelection, clearPendingPackageSelection, setDemoAuthForPackageSelection, login, register, logout, refreshUser }}
     >
       {children}
     </AuthContext.Provider>
